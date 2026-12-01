@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="theme-color" content="#e9e5dc"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Beyond Words</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -250,7 +250,9 @@ function setStyle(k){
 $("sb-opts").innerHTML = STYLES.map(([k, n, f, c]) => `<button data-k="${k}" aria-pressed="false" title="${f}"><span>${n}</span><small>${f}</small><i>${c.map(x => `<em style="background:${x}"></em>`).join("")}</i></button>`).join("");
 [...document.querySelectorAll("#sb-opts button")].forEach(b => b.onclick = () => setStyle(b.dataset.k));
 $("sb-x").onclick = () => { $("stylebar").hidden = true; };
-{ let k = new URLSearchParams(location.search).get("style"); try { k = k || localStorage.getItem("bw-style"); } catch (e) {} setStyle(STYLES.some(s => s[0] === k) ? k : "poster"); }
+{ let k = new URLSearchParams(location.search).get("style");  setStyle(STYLES.some(s => s[0] === k) ? k : "editorial"); }
+// the picker is only shown with ?pick=1; the chosen look is E · Ink & Paper
+if (!new URLSearchParams(location.search).has("pick")) $("stylebar").hidden = true;
 // e, n = metres east / north of the centre of the Green; up = marker height in the 3D view; ax, ay = position in the aerial render
 const SITES = [
   {id:"baker", num:"0", cls:"zero below", act:"Start here · Discover", title:"Baker Tower", place:"Baker-Berry Library, north side of the Green",

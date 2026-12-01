@@ -82,6 +82,24 @@ h1 span{color:var(--glove)}
 .pin.below .lab{text-align:center}
 @keyframes ping{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.6);opacity:0}}
 @media (prefers-reduced-motion:reduce){.pin .dot::after{animation:none}}
+.route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.route path{fill:none;stroke:var(--chip);stroke-width:7;stroke-linecap:round}
+.route path.d{stroke:var(--glove);stroke-width:3;stroke-dasharray:2 9}
+.lvl{position:absolute;z-index:6;width:262px;background:var(--panel);color:var(--text);border:2px solid var(--text);box-shadow:6px 6px 0 var(--glove);padding:0;transform-origin:var(--ox,50%) var(--oy,100%);animation:pop .22s cubic-bezier(.3,1.6,.5,1)}
+.lvl::after{content:"";position:absolute;left:var(--ax,50%);width:16px;height:16px;background:var(--panel);border:2px solid var(--text);transform:translateX(-50%) rotate(45deg)}
+.lvl.above::after{bottom:-10px;border-top:0;border-left:0}
+.lvl.below::after{top:-10px;border-bottom:0;border-right:0}
+.lvl img{display:block;width:100%;aspect-ratio:16/8;object-fit:cover;border-bottom:2px solid var(--text)}
+.lvl .in{padding:10px 12px 12px;display:grid;gap:4px}
+.lvl .k{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--glove)}
+.lvl h4{margin:0;font:700 21px/1.05 var(--display)}
+.lvl p{margin:0;font-size:13.5px;color:var(--muted)}
+.lvl .row{display:flex;gap:8px;align-items:center;margin-top:6px}
+.lvl .go{background:var(--glove);color:var(--panel);border:0;padding:7px 14px;font:600 14px var(--sans);cursor:pointer}
+.lvl .shut{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;font-size:13px}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.lvl{animation:none}}
+.pin.on .dot{transform:scale(1.18)}
 .status{position:absolute;left:10px;bottom:10px;font:500 12px var(--mono);background:var(--chip);padding:4px 8px;border:1px solid var(--line);color:var(--muted)}
 
 /* built strip */
@@ -101,12 +119,11 @@ th{font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.08em;color
 footer{color:var(--muted);font-size:12.5px;padding-block:30px 40px;border-top:1px solid var(--line);margin-top:34px}
 
 /* modal */
-dialog{border:0;padding:0;background:var(--panel);color:var(--text);width:min(1200px,96vw);max-height:92vh;overflow:hidden}
-dialog::backdrop{background:rgba(0,0,0,.72)}
-.m{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);max-height:92vh}
+.detail{position:relative;background:var(--panel);color:var(--text);border:1px solid var(--line);border-top:0;scroll-margin-top:12px}
+.m{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
 .m-media{background:#000;display:flex;flex-direction:column;min-height:0}
 .m-main{position:relative;flex:1;min-height:280px;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.m-main img{max-width:100%;max-height:68vh;display:block}
+.m-main img{max-width:100%;max-height:72vh;display:block}
 .m-cap{font:500 12px var(--mono);color:var(--muted);padding:8px 12px;border-top:1px solid var(--line)}
 .thumbs{display:flex;gap:6px;padding:8px;overflow-x:auto;border-top:1px solid var(--line)}
 .thumbs button{flex:none;width:96px;height:60px;border:2px solid transparent;padding:0;background:#111;cursor:pointer}
@@ -128,7 +145,7 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 .btn{background:var(--glove);color:#fff;border:0;padding:8px 14px;font:600 14px var(--sans);cursor:pointer}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
 .count{font:500 13px var(--mono);color:var(--gold)}
-@media (max-width:860px){.hero{grid-template-columns:1fr}.m{grid-template-columns:1fr;overflow-y:auto}.m-text{overflow:visible}dialog{max-height:94vh;overflow-y:auto}.pin .lab i{display:none}}
+@media (max-width:860px){.hero{grid-template-columns:1fr}.m{grid-template-columns:1fr;overflow-y:auto}.m-text{overflow:visible}.pin .lab i{display:none}}
 </style>
 
 </head><body>
@@ -159,11 +176,42 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
   </div>
   <div class="stage" id="stage">
     <img class="aerial" id="aerial" src="img/aerial_summer.jpg" alt="Rendered aerial view of Dartmouth's campus around the Green, looking north">
+    <svg class="route" id="route" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true"></svg>
     <div class="layer" id="pins-aerial"></div>
+    <div class="lvl" id="lvl" hidden role="dialog" aria-label="Place preview"></div>
     <div class="layer" id="pins-3d" hidden></div>
     <div class="status" id="status">Campus model: OpenStreetMap footprints + USGS LiDAR heights + USGS aerial photo</div>
   </div>
 
+<section class="detail" id="dlg" aria-labelledby="m-title" hidden>
+  <button class="close" id="m-close" aria-label="Close">✕</button>
+  <div class="m">
+    <div class="m-media">
+      <div class="m-main"><img id="m-img" alt=""></div>
+      <div class="m-cap" id="m-cap"></div>
+      <div class="thumbs" id="m-thumbs"></div>
+    </div>
+    <div class="m-text">
+      <div>
+        <div class="m-act" id="m-act"></div>
+        <h2 id="m-title"></h2>
+        <div class="m-place" id="m-place"></div>
+      </div>
+      <div class="kv" id="m-body"></div>
+      <div class="play" id="play" hidden>
+        <h3>Try it · Every punch leaves a mark</h3>
+        <canvas id="cv" width="960" height="600" aria-label="Shared artwork canvas. Drag across it to throw a punch."></canvas>
+        <div class="row">
+          <button class="btn" id="punch">Contribute a punch</button>
+          <div class="seg" role="group" aria-label="Visual language"><button id="mode-trail" aria-pressed="true">Light trails</button><button id="mode-star" aria-pressed="false">Constellation</button></div>
+          <span class="count" id="count">0 gestures</span>
+        </div>
+        <p class="note">Drag across the canvas like a punch: direction and speed set the shape. Each gesture is kept and joins the shared piece. Simulated here with mouse or touch; the exhibition version reads the phone's motion sensors.</p>
+      </div>
+      <p class="note" id="m-note"></p>
+    </div>
+  </div>
+</section>
   <div class="built" aria-label="Already built">
     <div><b>245</b><span>campus buildings, heights measured from USGS LiDAR</span></div>
     <div><b>877</b><span>trees placed from LiDAR, one hand-built elm in four seasons</span></div>
@@ -196,35 +244,7 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
   <div class="opts" id="sb-opts"></div>
 </aside>
 
-<dialog id="dlg" aria-labelledby="m-title">
-  <button class="close" id="m-close" aria-label="Close">✕</button>
-  <div class="m">
-    <div class="m-media">
-      <div class="m-main"><img id="m-img" alt=""></div>
-      <div class="m-cap" id="m-cap"></div>
-      <div class="thumbs" id="m-thumbs"></div>
-    </div>
-    <div class="m-text">
-      <div>
-        <div class="m-act" id="m-act"></div>
-        <h2 id="m-title"></h2>
-        <div class="m-place" id="m-place"></div>
-      </div>
-      <div class="kv" id="m-body"></div>
-      <div class="play" id="play" hidden>
-        <h3>Try it · Every punch leaves a mark</h3>
-        <canvas id="cv" width="960" height="600" aria-label="Shared artwork canvas. Drag across it to throw a punch."></canvas>
-        <div class="row">
-          <button class="btn" id="punch">Contribute a punch</button>
-          <div class="seg" role="group" aria-label="Visual language"><button id="mode-trail" aria-pressed="true">Light trails</button><button id="mode-star" aria-pressed="false">Constellation</button></div>
-          <span class="count" id="count">0 gestures</span>
-        </div>
-        <p class="note">Drag across the canvas like a punch: direction and speed set the shape. Each gesture is kept and joins the shared piece. Simulated here with mouse or touch; the exhibition version reads the phone's motion sensors.</p>
-      </div>
-      <p class="note" id="m-note"></p>
-    </div>
-  </div>
-</dialog>
+
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -254,6 +274,7 @@ $("sb-x").onclick = () => { $("stylebar").hidden = true; };
 // the picker is only shown with ?pick=1; the chosen look is E · Ink & Paper
 if (!new URLSearchParams(location.search).has("pick")) $("stylebar").hidden = true;
 // e, n = metres east / north of the centre of the Green; up = marker height in the 3D view; ax, ay = position in the aerial render
+const TEASE = {baker:"Start here. Screens across campus play the trailer; a QR code opens this map.", hop:"Meet boxers from Gleason's Gym on a big screen in the Hop.", berry:"Walk through the gym from 1937 to today, from either boxer's view.", zimmerman:"Throw one safe punch with your phone; it becomes part of a shared artwork."};
 const SITES = [
   {id:"baker", num:"0", cls:"zero below", act:"Start here · Discover", title:"Baker Tower", place:"Baker-Berry Library, north side of the Green",
    e:-16.8, n:202.9, up:64, ax:0.3095, ay:0.159,
@@ -293,11 +314,44 @@ function pinHTML(s){ return `<span class="dot">${s.num}</span><span class="lab">
 SITES.forEach((s, i) => {
   const a = document.createElement("button"); a.className = "pin " + s.cls; a.id = "pa-" + s.id;
   a.style.left = (s.ax * 100) + "%"; a.style.top = (s.ay * 100) + "%"; a.innerHTML = pinHTML(s);
-  a.setAttribute("aria-label", `${s.num}: ${s.title}, ${s.act}`); a.onclick = () => openSite(i); $("pins-aerial").appendChild(a);
-  const b = a.cloneNode(true); b.id = "pin-" + s.id; b.onclick = () => openSite(i); b.style.display = "none"; $("pins-3d").appendChild(b);
+  a.setAttribute("aria-label", `${s.num}: ${s.title}, ${s.act}`); a.onclick = e => { e.stopPropagation(); openCard(i, a); }; $("pins-aerial").appendChild(a);
+  const b = a.cloneNode(true); b.id = "pin-" + s.id; b.onclick = e => { e.stopPropagation(); openCard(i, b); }; b.style.display = "none"; $("pins-3d").appendChild(b);
 });
 
-// ---- modal ----------------------------------------------------------------------------------------
+// ---- route between the places (0 -> 1 -> 2 -> 3), drawn on the aerial ------------------------------------------
+(function(){
+  const P = [0, 1, 2, 3].map(i => [SITES[i].ax * 1000, SITES[i].ay * 562.5]);
+  let d = `M${P[0][0]},${P[0][1]}`;
+  for (let k = 1; k < P.length; k++) { const [x0, y0] = P[k - 1], [x1, y1] = P[k]; const mx = (x0 + x1) / 2, my = (y0 + y1) / 2 - 60;
+    d += ` Q${mx},${my} ${x1},${y1}`; }
+  $("route").innerHTML = `<path d="${d}"/><path class="d" d="${d}"/>`;
+})();
+
+// ---- level card next to the clicked place ---------------------------------------------------------------------------
+const lvl = $("lvl");
+function openCard(i, pin){
+  const s = SITES[i], st = $("stage").getBoundingClientRect(), r = pin.querySelector(".dot").getBoundingClientRect();
+  document.querySelectorAll(".pin").forEach(p => p.classList.remove("on")); pin.classList.add("on");
+  lvl.innerHTML = `<img src="img/r/${s.imgs[0][0]}" alt=""><div class="in"><div class="k">${s.num} · ${s.act}</div><h4>${s.title}</h4><p>${TEASE[s.id]}</p>
+    <div class="row"><button class="go" id="lvl-go">Enter ▸</button><button class="shut" id="lvl-x">Close</button></div></div>`;
+  lvl.hidden = false;
+  const W = lvl.offsetWidth, H = lvl.offsetHeight, cx = r.left + r.width / 2 - st.left, cy = r.top + r.height / 2 - st.top;
+  const above = cy - H - 30 > 0;
+  let left = Math.min(Math.max(8, cx - W / 2), st.width - W - 8);
+  const top = above ? cy - H - 28 : Math.min(st.height - H - 8, cy + 28);
+  lvl.style.left = left + "px"; lvl.style.top = top + "px";
+  lvl.className = "lvl " + (above ? "above" : "below");
+  lvl.style.setProperty("--ax", (cx - left) + "px"); lvl.style.setProperty("--ox", (cx - left) + "px"); lvl.style.setProperty("--oy", above ? "100%" : "0%");
+  $("lvl-go").onclick = () => openSite(i);
+  $("lvl-x").onclick = closeCard;
+  $("lvl-go").focus({preventScroll:true});
+  if (flyTo) flyTo(s);
+}
+function closeCard(){ lvl.hidden = true; document.querySelectorAll(".pin").forEach(p => p.classList.remove("on")); }
+$("stage").addEventListener("click", e => { if (!lvl.contains(e.target)) closeCard(); });
+addEventListener("keydown", e => { if (e.key === "Escape") closeCard(); });
+
+// ---- detail (opens below the map) -------------------------------------------------------------------------------------
 const dlg = $("dlg");
 function openSite(i){
   const s = SITES[i];
@@ -310,12 +364,11 @@ function openSite(i){
   [...$("m-thumbs").children].forEach(b => b.onclick = () => pick(+b.dataset.j));
   pick(0);
   $("play").hidden = s.id !== "zimmerman";
-  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  dlg.hidden = false; closeCard();
+  dlg.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
   if (s.id === "zimmerman") { sizeCanvas(); draw(); }
-  if (flyTo) flyTo(s);
 }
-$("m-close").onclick = () => dlg.close();
-dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+$("m-close").onclick = () => { dlg.hidden = true; $("stage").scrollIntoView({behavior:"smooth", block:"center"}); };
 
 // ---- seasons and view -------------------------------------------------------------------------------
 ["spring","summer","autumn","winter"].forEach(k => $("s-" + k).onclick = () => {
